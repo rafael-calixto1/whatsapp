@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Bot Dashboard - RestaurantOS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; }
+        .chat-bubble-in  { border-radius: 0 16px 16px 16px; }
+        .chat-bubble-out { border-radius: 16px 0 16px 16px; }
+    </style>
+</head>
+<body class="text-gray-900">
+<div class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">R</div>
+            <h1 class="text-lg font-semibold text-gray-900">RestaurantOS <span class="text-gray-400 font-normal">| WhatsApp Bot</span></h1>
+        </div>
+        <div id="status-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+            Desconectado
+        </div>
+    </header>
+
+    <main class="flex-1 p-6 md:p-10 max-w-4xl mx-auto w-full">
+
+        <!-- Connection card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-8">
+                <div class="flex flex-col items-center text-center space-y-6">
+                    <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center">
+                        <i class="ti ti-brand-whatsapp text-3xl text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Integração WhatsApp</h2>
+                        <p class="text-gray-500 mt-2 max-w-sm">Conecte seu WhatsApp para automatizar o atendimento via Rasa.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button id="btn-start" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-all flex items-center gap-2">
+                            <i class="ti ti-play"></i> Iniciar Bot
+                        </button>
+                        <button id="btn-logout" class="hidden px-6 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-medium transition-all flex items-center gap-2">
+                            <i class="ti ti-logout"></i> Desconectar
+                        </button>
+                    </div>
+
+                    <!-- QR Code -->
+                    <div id="qr-container" class="hidden flex flex-col items-center space-y-4 pt-6">
+                        <p class="text-sm font-medium text-gray-700">Escaneie o código QR com seu WhatsApp:</p>
+                        <div class="p-4 bg-white border-2 border-dashed border-gray-200 rounded-2xl">
+                            <img id="qr-image" src="" alt="QR Code" class="w-64 h-64">
+                        </div>
+                        <div class="flex items-center gap-2 text-blue-600">
+                            <div class="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
+                            <span class="text-xs font-medium">Aguardando leitura...</span>
+                        </div>
+                    </div>
+
+                    <!-- Loading -->
+                    <div id="loading-container" class="hidden flex flex-col items-center space-y-4 pt-6">
+                        <div class="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                        <p class="text-sm text-gray-500 font-medium">Iniciando sessão do WhatsApp...</p>
+                    </div>
+
+                    <!-- Connected -->
+                    <div id="connected-container" class="hidden flex items-center gap-3 pt-2">
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <i class="ti ti-check text-green-600"></i>
+                        </div>
+                        <div class="text-left">
+                            <p class="text-sm font-semibold text-gray-900">Conectado</p>
+                            <p class="text-xs text-gray-500">Bot ouvindo e respondendo via Rasa</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center">
+                <span class="text-xs text-gray-400">RestauranteOS Bot v1.0.0</span>
+                <a href="#" class="text-xs text-blue-600 font-medium hover:underline">Central de Ajuda</a>
+            </div>
+        </div>
+
+        <!-- Chat List -->
+        <div id="chats-section" class="hidden mt-6">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-gray-700">Conversas recentes</h3>
+                <button id="btn-refresh" class="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                    <i class="ti ti-refresh text-sm"></i> Atualizar
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+                <div id="chats-loading" class="py-10 flex flex-col items-center text-gray-400">
+                    <div class="w-8 h-8 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mb-3"></div>
+                    <span class="text-xs">Carregando conversas...</span>
+                </div>
+                <div id="chats-list" class="hidden"></div>
+                <div id="chats-empty" class="hidden py-10 text-center text-gray-400 text-sm">Nenhuma conversa encontrada.</div>
+            </div>
+        </div>
+
+        <!-- Conversation panel -->
+        <div id="conv-section" class="hidden mt-6">
+            <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col" style="height:520px">
+
+                <!-- Conv header -->
+                <div class="flex items-center gap-3 px-4 py-3 border-b border-gray-100 flex-shrink-0">
+                    <button id="btn-back" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors text-gray-500">
+                        <i class="ti ti-arrow-left text-lg"></i>
+                    </button>
+                    <div id="conv-avatar" class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"></div>
+                    <div class="flex-1 min-w-0">
+                        <p id="conv-name" class="text-sm font-semibold text-gray-900 truncate"></p>
+                    </div>
+                    <button id="btn-reload-msgs" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors text-gray-400">
+                        <i class="ti ti-refresh text-base"></i>
+                    </button>
+                </div>
+
+                <!-- Messages area -->
+                <div id="messages-area" class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2" style="background:#f0f0f0">
+                    <div id="msgs-loading" class="flex-1 flex items-center justify-center text-gray-400 text-sm">
+                        <div class="w-6 h-6 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mr-2"></div>
+                        Carregando mensagens...
+                    </div>
+                </div>
+
+                <!-- Media preview strip -->
+                <div id="media-preview" class="hidden px-4 py-2 border-t border-gray-100 bg-gray-50 flex items-center gap-3 flex-shrink-0">
+                    <div id="media-preview-thumb" class="w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center flex-shrink-0 overflow-hidden"></div>
+                    <span id="media-preview-name" class="text-xs text-gray-700 truncate flex-1"></span>
+                    <button id="btn-cancel-media" class="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-700 transition-colors">
+                        <i class="ti ti-x text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Input bar -->
+                <div class="flex items-center gap-2 px-4 py-3 border-t border-gray-100 bg-white flex-shrink-0">
+                    <input type="file" id="media-input" class="hidden" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx">
+                    <input type="file" id="image-input" class="hidden" accept="image/*">
+                    <button id="btn-attach"
+                        class="w-10 h-10 text-gray-400 hover:text-blue-500 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
+                        <i class="ti ti-paperclip text-base"></i>
+                    </button>
+                    <button id="btn-image"
+                        class="w-10 h-10 text-gray-400 hover:text-green-500 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
+                        <i class="ti ti-camera text-base"></i>
+                    </button>
+                    <input id="msg-input" type="text" placeholder="Digite uma mensagem..."
+                        class="flex-1 bg-gray-100 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all" />
+                    <button id="btn-send"
+                        class="w-10 h-10 bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0">
+                        <i class="ti ti-send text-base"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+    <button id="lightbox-close" class="absolute top-4 right-4 w-10 h-10 flex items-center justify-center text-white bg-white/10 hover:bg-white/20 rounded-full transition-colors">
+        <i class="ti ti-x text-lg"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="" class="max-w-[90vw] max-h-[90vh] rounded-xl object-contain shadow-2xl">
+</div>
+
+<script>
+    const socket = io();
+
+    // Lightbox
+    const lightbox      = document.getElementById('lightbox');
+    const lightboxImg   = document.getElementById('lightbox-img');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    function openLightbox(src) {
+        lightboxImg.src = src;
+        lightbox.classList.remove('hidden');
+    }
+    function closeLightbox() {
+        lightbox.classList.add('hidden');
+        lightboxImg.src = '';
+    }
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+    const statusBadge       = document.getElementById('status-badge');
+    const btnStart          = document.getElementById('btn-start');
+    const btnLogout         = document.getElementById('btn-logout');
+    const btnRefresh        = document.getElementById('btn-refresh');
+    const qrContainer       = document.getElementById('qr-container');
+    const qrImage           = document.getElementById('qr-image');
+    const connectedContainer= document.getElementById('connected-container');
+    const loadingContainer  = document.getElementById('loading-container');
+    const chatsSection      = document.getElementById('chats-section');
+    const chatsList         = document.getElementById('chats-list');
+    const chatsLoading      = document.getElementById('chats-loading');
+    const chatsEmpty        = document.getElementById('chats-empty');
+    const convSection       = document.getElementById('conv-section');
+    const convAvatar        = document.getElementById('conv-avatar');
+    const convName          = document.getElementById('conv-name');
+    const messagesArea      = document.getElementById('messages-area');
+    const msgsLoading       = document.getElementById('msgs-loading');
+    const btnBack           = document.getElementById('btn-back');
+    const btnReloadMsgs     = document.getElementById('btn-reload-msgs');
+    const msgInput          = document.getElementById('msg-input');
+    const btnSend           = document.getElementById('btn-send');
+    const mediaInput        = document.getElementById('media-input');
+    const imageInput        = document.getElementById('image-input');
+    const btnAttach         = document.getElementById('btn-attach');
+    const btnImage          = document.getElementById('btn-image');
+    const mediaPreview      = document.getElementById('media-preview');
+    const mediaPreviewThumb = document.getElementById('media-preview-thumb');
+    const mediaPreviewName  = document.getElementById('media-preview-name');
+    const btnCancelMedia    = document.getElementById('btn-cancel-media');
+
+    let activeChat = null;
+    let pendingMedia = null;
+
+    // --- Controls ---
+    btnStart.addEventListener('click', () => {
+        socket.emit('start');
+        btnStart.disabled = true;
+        btnStart.innerHTML = '<i class="ti ti-loader-2 animate-spin"></i> Iniciando...';
+    });
+
+    btnLogout.addEventListener('click', () => {
+        if (confirm('Tem certeza que deseja desconectar o WhatsApp?')) socket.emit('logout');
+    });
+
+    btnRefresh.addEventListener('click', () => {
+        showChatsLoading();
+        socket.emit('get-chats');
+    });
+
+    btnBack.addEventListener('click', () => {
+        activeChat = null;
+        convSection.classList.add('hidden');
+        chatsSection.classList.remove('hidden');
+    });
+
+    btnReloadMsgs.addEventListener('click', () => {
+        if (activeChat) loadMessages(activeChat.id);
+    });
+
+    btnAttach.addEventListener('click', () => mediaInput.click());
+    btnImage.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', () => handleFileInput(imageInput));
+
+    mediaInput.addEventListener('change', () => handleFileInput(mediaInput));
+
+    function handleFileInput(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const base64 = e.target.result.split(',')[1];
+            pendingMedia = { base64, mimetype: file.type, filename: file.name };
+            mediaPreviewName.textContent = file.name;
+            if (file.type.startsWith('image/')) {
+                mediaPreviewThumb.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" />`;
+            } else if (file.type.startsWith('video/')) {
+                mediaPreviewThumb.innerHTML = `<i class="ti ti-video text-gray-500 text-lg"></i>`;
+            } else if (file.type.startsWith('audio/')) {
+                mediaPreviewThumb.innerHTML = `<i class="ti ti-microphone text-gray-500 text-lg"></i>`;
+            } else {
+                mediaPreviewThumb.innerHTML = `<i class="ti ti-file text-gray-500 text-lg"></i>`;
+            }
+            mediaPreview.classList.remove('hidden');
+            input.value = '';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    btnCancelMedia.addEventListener('click', clearPendingMedia);
+
+    function clearPendingMedia() {
+        pendingMedia = null;
+        mediaPreview.classList.add('hidden');
+        mediaPreviewThumb.innerHTML = '';
+        mediaPreviewName.textContent = '';
+    }
+
+    function sendMessage() {
+        if (!activeChat) return;
+        if (pendingMedia) {
+            btnSend.disabled = true;
+            btnAttach.disabled = true;
+            btnImage.disabled = true;
+            socket.emit('send-media', { chatId: activeChat.id, ...pendingMedia });
+            clearPendingMedia();
+            return;
+        }
+        const text = msgInput.value.trim();
+        if (!text) return;
+        btnSend.disabled = true;
+        msgInput.disabled = true;
+        socket.emit('send-message', { chatId: activeChat.id, message: text });
+        msgInput.value = '';
+    }
+
+    btnSend.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+    socket.on('message-sent', ({ ok }) => {
+        btnSend.disabled = false;
+        btnAttach.disabled = false;
+        btnImage.disabled = false;
+        msgInput.disabled = false;
+        msgInput.focus();
+        if (ok && activeChat) loadMessages(activeChat.id);
+    });
+
+    // --- Socket events ---
+    socket.on('status', (data) => updateUI(data.status));
+
+    socket.on('qr', (data) => {
+        qrImage.src = data.qr;
+        qrContainer.classList.remove('hidden');
+        loadingContainer.classList.add('hidden');
+    });
+
+    socket.on('chats', (chats) => renderChats(chats));
+
+    socket.on('messages', ({ chatId, messages }) => {
+        if (activeChat && activeChat.id === chatId) renderMessages(messages);
+    });
+
+    socket.on('media', ({ messageId, mimetype, data }) => {
+        const el = document.getElementById('media-' + messageId);
+        if (!el) return;
+        if (data) {
+            const src = `data:${mimetype};base64,${data}`;
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = 'imagem';
+            img.className = 'max-w-full rounded-lg max-h-64 object-contain cursor-zoom-in';
+            img.addEventListener('click', () => openLightbox(src));
+            el.replaceWith(img);
+        } else {
+            el.textContent = '[mídia indisponível]';
+            el.className = 'text-xs italic text-gray-400';
+        }
+    });
+
+    // --- Chat list ---
+    function showChatsLoading() {
+        chatsLoading.classList.remove('hidden');
+        chatsList.classList.add('hidden');
+        chatsEmpty.classList.add('hidden');
+    }
+
+    function renderChats(chats) {
+        chatsLoading.classList.add('hidden');
+        if (!chats || chats.length === 0) {
+            chatsEmpty.classList.remove('hidden');
+            return;
+        }
+        chatsList.classList.remove('hidden');
+        chatsList.innerHTML = chats.map(chat => `
+            <div class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer"
+                 data-id="${escHtml(chat.id)}"
+                 data-name="${escHtml(chat.name)}"
+                 data-group="${chat.isGroup}">
+                <div class="w-10 h-10 rounded-full ${avatarColor(chat.name)} flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+                    ${chat.isGroup ? '<i class="ti ti-users text-base"></i>' : getInitials(chat.name)}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-medium text-gray-900 truncate">${escHtml(chat.name)}</span>
+                        <span class="text-xs text-gray-400 flex-shrink-0">${fmtTime(chat.timestamp)}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mt-0.5">
+                        <span class="text-xs text-gray-500 truncate">${escHtml(chat.lastMessage || '')}</span>
+                        ${chat.unreadCount > 0 ? `<span class="flex-shrink-0 min-w-[20px] h-5 px-1 bg-green-500 text-white text-xs rounded-full flex items-center justify-center font-medium">${chat.unreadCount > 9 ? '9+' : chat.unreadCount}</span>` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        chatsList.querySelectorAll('[data-id]').forEach(row => {
+            row.addEventListener('click', () => {
+                const chat = {
+                    id: row.dataset.id,
+                    name: row.dataset.name,
+                    isGroup: row.dataset.group === 'true',
+                };
+                openConversation(chat);
+            });
+        });
+    }
+
+    // --- Conversation ---
+    function openConversation(chat) {
+        activeChat = chat;
+        convName.textContent = chat.name;
+        convAvatar.className = `w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0 ${avatarColor(chat.name)}`;
+        convAvatar.innerHTML = chat.isGroup ? '<i class="ti ti-users text-base"></i>' : getInitials(chat.name);
+
+        chatsSection.classList.add('hidden');
+        convSection.classList.remove('hidden');
+
+        loadMessages(chat.id);
+    }
+
+    function loadMessages(chatId) {
+        messagesArea.innerHTML = `
+            <div class="flex items-center justify-center text-gray-400 text-sm h-full">
+                <div class="w-6 h-6 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mr-2"></div>
+                Carregando mensagens...
+            </div>`;
+        socket.emit('get-messages', { chatId, limit: 50 });
+    }
+
+    const MEDIA_ICONS = { audio: 'ti-microphone', ptt: 'ti-microphone', video: 'ti-video', document: 'ti-file', sticker: 'ti-mood-smile' };
+    const MEDIA_LABELS = { audio: 'Áudio', ptt: 'Áudio', video: 'Vídeo', document: 'Documento', sticker: 'Figurinha' };
+
+    function msgContent(msg) {
+        if (msg.hasMedia && msg.type === 'image') {
+            // Request media immediately; show spinner until it arrives
+            setTimeout(() => socket.emit('get-media', { messageId: msg.id }), 0);
+            return `<div id="media-${msg.id}" class="flex items-center gap-2 text-xs text-gray-400 italic">
+                        <div class="w-4 h-4 border-2 border-gray-300 border-t-blue-400 rounded-full animate-spin"></div> carregando imagem...
+                    </div>`;
+        }
+        if (msg.hasMedia && MEDIA_ICONS[msg.type]) {
+            return `<span class="flex items-center gap-1 text-sm italic opacity-80"><i class="ti ${MEDIA_ICONS[msg.type]}"></i> ${MEDIA_LABELS[msg.type]}</span>`;
+        }
+        return escHtml(msg.body || '');
+    }
+
+    function renderMessages(messages) {
+        if (!messages || messages.length === 0) {
+            messagesArea.innerHTML = `<div class="flex items-center justify-center h-full text-gray-400 text-sm">Nenhuma mensagem.</div>`;
+            return;
+        }
+
+        messagesArea.innerHTML = messages.map(msg => {
+            const out = msg.fromMe;
+            const time = fmtTime(msg.timestamp);
+            const content = msgContent(msg);
+
+            if (out) {
+                return `
+                <div class="flex justify-end">
+                    <div class="max-w-xs md:max-w-sm">
+                        <div class="bg-green-500 text-white px-3 py-2 chat-bubble-out text-sm leading-relaxed">
+                            ${content}
+                        </div>
+                        <p class="text-right text-xs text-gray-400 mt-1 pr-1">${time}</p>
+                    </div>
+                </div>`;
+            } else {
+                return `
+                <div class="flex justify-start">
+                    <div class="max-w-xs md:max-w-sm">
+                        <div class="bg-white text-gray-900 px-3 py-2 chat-bubble-in text-sm leading-relaxed shadow-sm">
+                            ${content}
+                        </div>
+                        <p class="text-left text-xs text-gray-400 mt-1 pl-1">${time}</p>
+                    </div>
+                </div>`;
+            }
+        }).join('');
+
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    // --- UI state ---
+    function updateUI(status) {
+        qrContainer.classList.add('hidden');
+        connectedContainer.classList.add('hidden');
+        loadingContainer.classList.add('hidden');
+        chatsSection.classList.add('hidden');
+        convSection.classList.add('hidden');
+        btnStart.classList.add('hidden');
+        btnLogout.classList.add('hidden');
+        btnStart.disabled = false;
+        btnStart.innerHTML = '<i class="ti ti-play"></i> Iniciar Bot';
+        activeChat = null;
+
+        if (status === 'disconnected') {
+            statusBadge.textContent = 'Desconectado';
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600';
+            btnStart.classList.remove('hidden');
+        } else if (status === 'scanning') {
+            statusBadge.textContent = 'Aguardando QR Code';
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-600';
+            loadingContainer.classList.remove('hidden');
+            btnLogout.classList.remove('hidden');
+        } else if (status === 'connected') {
+            statusBadge.textContent = 'Conectado';
+            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-600';
+            connectedContainer.classList.remove('hidden');
+            btnLogout.classList.remove('hidden');
+            chatsSection.classList.remove('hidden');
+            showChatsLoading();
+        }
+    }
+
+    // --- Helpers ---
+    function fmtTime(ts) {
+        if (!ts) return '';
+        const d = new Date(ts * 1000), now = new Date();
+        return d.toDateString() === now.toDateString()
+            ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    }
+
+    function getInitials(name) {
+        return (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    }
+
+    const COLORS = ['bg-blue-500','bg-purple-500','bg-green-500','bg-amber-500','bg-rose-500','bg-teal-500'];
+    function avatarColor(name) {
+        let h = 0;
+        for (const c of (name || '')) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+        return COLORS[h % COLORS.length];
+    }
+
+    function escHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+</script>
+</body>
+</html>
