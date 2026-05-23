@@ -12,6 +12,8 @@
         body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; }
         .chat-bubble-in  { border-radius: 0 16px 16px 16px; }
         .chat-bubble-out { border-radius: 16px 0 16px 16px; }
+        .tab-active { border-bottom: 2px solid #2563EB; color: #2563EB; }
+        .tab-inactive { border-bottom: 2px solid transparent; color: #6B7280; }
     </style>
 </head>
 <body class="text-gray-900">
@@ -28,6 +30,18 @@
         </div>
     </header>
 
+    <!-- Tab bar -->
+    <div class="bg-white border-b border-gray-200 px-6 flex gap-6">
+        <button id="tab-bot-btn" class="py-3 text-sm font-medium tab-active flex items-center gap-1.5" onclick="switchTab('bot')">
+            <i class="ti ti-brand-whatsapp text-base"></i> Bot
+        </button>
+        <button id="tab-triggers-btn" class="py-3 text-sm font-medium tab-inactive flex items-center gap-1.5" onclick="switchTab('triggers')">
+            <i class="ti ti-clock-play text-base"></i> Agendamentos
+        </button>
+    </div>
+
+    <!-- ═══════════════════ BOT PAGE ═══════════════════ -->
+    <div id="page-bot">
     <main class="flex-1 p-6 md:p-10 max-w-4xl mx-auto w-full">
 
         <!-- Connection card -->
@@ -107,8 +121,6 @@
         <!-- Conversation panel -->
         <div id="conv-section" class="hidden mt-6">
             <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col" style="height:520px">
-
-                <!-- Conv header -->
                 <div class="flex items-center gap-3 px-4 py-3 border-b border-gray-100 flex-shrink-0">
                     <button id="btn-back" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors text-gray-500">
                         <i class="ti ti-arrow-left text-lg"></i>
@@ -121,16 +133,12 @@
                         <i class="ti ti-refresh text-base"></i>
                     </button>
                 </div>
-
-                <!-- Messages area -->
                 <div id="messages-area" class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2" style="background:#f0f0f0">
                     <div id="msgs-loading" class="flex-1 flex items-center justify-center text-gray-400 text-sm">
                         <div class="w-6 h-6 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mr-2"></div>
                         Carregando mensagens...
                     </div>
                 </div>
-
-                <!-- Media preview strip -->
                 <div id="media-preview" class="hidden px-4 py-2 border-t border-gray-100 bg-gray-50 flex items-center gap-3 flex-shrink-0">
                     <div id="media-preview-thumb" class="w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center flex-shrink-0 overflow-hidden"></div>
                     <span id="media-preview-name" class="text-xs text-gray-700 truncate flex-1"></span>
@@ -138,31 +146,167 @@
                         <i class="ti ti-x text-sm"></i>
                     </button>
                 </div>
-
-                <!-- Input bar -->
                 <div class="flex items-center gap-2 px-4 py-3 border-t border-gray-100 bg-white flex-shrink-0">
                     <input type="file" id="media-input" class="hidden" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx">
                     <input type="file" id="image-input" class="hidden" accept="image/*">
-                    <button id="btn-attach"
-                        class="w-10 h-10 text-gray-400 hover:text-blue-500 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
+                    <button id="btn-attach" class="w-10 h-10 text-gray-400 hover:text-blue-500 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
                         <i class="ti ti-paperclip text-base"></i>
                     </button>
-                    <button id="btn-image"
-                        class="w-10 h-10 text-gray-400 hover:text-green-500 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
+                    <button id="btn-image" class="w-10 h-10 text-gray-400 hover:text-green-500 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-colors flex-shrink-0">
                         <i class="ti ti-camera text-base"></i>
                     </button>
                     <input id="msg-input" type="text" placeholder="Digite uma mensagem..."
                         class="flex-1 bg-gray-100 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all" />
-                    <button id="btn-send"
-                        class="w-10 h-10 bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0">
+                    <button id="btn-send" class="w-10 h-10 bg-green-500 hover:bg-green-600 disabled:opacity-40 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0">
                         <i class="ti ti-send text-base"></i>
                     </button>
                 </div>
-
             </div>
         </div>
 
     </main>
+    </div>
+
+    <!-- ═══════════════════ TRIGGERS PAGE ═══════════════════ -->
+    <div id="page-triggers" class="hidden">
+    <main class="flex-1 p-6 md:p-10 max-w-4xl mx-auto w-full space-y-6">
+
+        <!-- Create trigger form -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                <i class="ti ti-clock-plus text-blue-600 text-lg"></i>
+                <h2 class="text-sm font-semibold text-gray-900">Novo Agendamento</h2>
+            </div>
+            <div class="p-6">
+                <div id="trigger-error" class="hidden mb-4 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl flex items-center gap-2">
+                    <i class="ti ti-alert-circle"></i>
+                    <span id="trigger-error-msg"></span>
+                </div>
+                <form id="trigger-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Nome do agendamento <span class="font-normal">(opcional)</span></label>
+                            <input id="t-name" type="text" placeholder="Ex: Follow-up cliente"
+                                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Nome do contato <span class="font-normal">(opcional)</span></label>
+                            <input id="t-chat-name" type="text" placeholder="Ex: João Silva"
+                                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-2">Destinatário <span class="text-red-500">*</span></label>
+                        <div class="flex rounded-xl overflow-hidden border border-gray-200 w-fit mb-3">
+                            <button type="button" id="t-type-contact-btn"
+                                onclick="setContactType('contact')"
+                                class="px-4 py-1.5 text-xs font-medium bg-blue-600 text-white transition-colors">
+                                <i class="ti ti-user mr-1"></i>Contato
+                            </button>
+                            <button type="button" id="t-type-group-btn"
+                                onclick="setContactType('group')"
+                                class="px-4 py-1.5 text-xs font-medium text-gray-600 bg-gray-50 transition-colors">
+                                <i class="ti ti-users mr-1"></i>Grupo
+                            </button>
+                        </div>
+                        <!-- Contact fields -->
+                        <div id="t-contact-fields">
+                            <div class="flex gap-2">
+                                <select id="t-country-code"
+                                    class="w-36 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all">
+                                    <option value="55">🇧🇷 +55</option>
+                                    <option value="1">🇺🇸 +1</option>
+                                    <option value="351">🇵🇹 +351</option>
+                                    <option value="44">🇬🇧 +44</option>
+                                    <option value="49">🇩🇪 +49</option>
+                                    <option value="34">🇪🇸 +34</option>
+                                    <option value="33">🇫🇷 +33</option>
+                                    <option value="39">🇮🇹 +39</option>
+                                    <option value="52">🇲🇽 +52</option>
+                                    <option value="54">🇦🇷 +54</option>
+                                    <option value="56">🇨🇱 +56</option>
+                                    <option value="57">🇨🇴 +57</option>
+                                </select>
+                                <input id="t-phone" type="tel" placeholder="11999999999"
+                                    class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all font-mono" />
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">Número sem espaços ou traços. Ex: <span class="font-mono">11999999999</span></p>
+                        </div>
+                        <!-- Group fields -->
+                        <div id="t-group-fields" class="hidden">
+                            <input id="t-group-id" type="text" placeholder="5511999999999-1234567890@g.us"
+                                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all font-mono" />
+                            <p class="text-xs text-gray-400 mt-1">Copie o ID clicando em um grupo na aba Bot enquanto estiver conectado.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Mensagem <span class="text-red-500">*</span></label>
+                        <textarea id="t-message" rows="3" placeholder="Digite a mensagem que será enviada automaticamente..." required
+                            class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all resize-none"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Enviar a cada <span class="text-red-500">*</span></label>
+                            <div class="flex gap-2">
+                                <input id="t-interval-val" type="number" min="1" value="2"
+                                    class="w-24 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all" />
+                                <select id="t-interval-unit"
+                                    class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all">
+                                    <option value="60">minutos</option>
+                                    <option value="3600" selected>horas</option>
+                                    <option value="86400">dias</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Por quanto tempo <span class="text-red-500">*</span></label>
+                            <div class="flex gap-2">
+                                <input id="t-duration-val" type="number" min="1" value="2"
+                                    class="w-24 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all" />
+                                <select id="t-duration-unit"
+                                    class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 transition-all">
+                                    <option value="3600">horas</option>
+                                    <option value="86400" selected>dias</option>
+                                    <option value="604800">semanas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-1 flex items-center justify-between">
+                        <p id="trigger-preview" class="text-xs text-gray-500 italic"></p>
+                        <button type="submit"
+                            class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+                            <i class="ti ti-clock-plus"></i> Criar Agendamento
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Triggers list -->
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-gray-700">Agendamentos</h3>
+                <button onclick="socket.emit('get-triggers')" class="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                    <i class="ti ti-refresh text-sm"></i> Atualizar
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+                <div id="triggers-loading" class="py-10 flex flex-col items-center text-gray-400">
+                    <div class="w-8 h-8 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mb-3"></div>
+                    <span class="text-xs">Carregando agendamentos...</span>
+                </div>
+                <div id="triggers-list" class="hidden divide-y divide-gray-100"></div>
+                <div id="triggers-empty" class="hidden py-10 text-center text-gray-400 text-sm">
+                    <i class="ti ti-clock-off text-3xl block mb-2 opacity-40"></i>
+                    Nenhum agendamento criado.
+                </div>
+            </div>
+        </div>
+
+    </main>
+    </div>
+
 </div>
 
 <!-- Lightbox -->
@@ -173,365 +317,528 @@
     <img id="lightbox-img" src="" alt="" class="max-w-[90vw] max-h-[90vh] rounded-xl object-contain shadow-2xl">
 </div>
 
+<!-- Trigger logs modal -->
+<div id="logs-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <h3 class="text-sm font-semibold text-gray-900">Histórico de envios</h3>
+            <button onclick="closeLogs()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 transition-colors">
+                <i class="ti ti-x text-base"></i>
+            </button>
+        </div>
+        <div id="logs-content" class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+            <div class="py-8 text-center text-gray-400 text-sm">Carregando...</div>
+        </div>
+        <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-400">
+            Últimos 30 envios. Log completo em <code class="font-mono bg-gray-100 px-1 rounded">triggers.db</code>
+        </div>
+    </div>
+</div>
+
 <script>
-    const socket = io();
+const socket = io();
 
-    // Lightbox
-    const lightbox      = document.getElementById('lightbox');
-    const lightboxImg   = document.getElementById('lightbox-img');
-    const lightboxClose = document.getElementById('lightbox-close');
+// ── Tab switching ────────────────────────────────────────────────────────────
+function switchTab(tab) {
+    document.getElementById('page-bot').classList.toggle('hidden', tab !== 'bot');
+    document.getElementById('page-triggers').classList.toggle('hidden', tab !== 'triggers');
+    document.getElementById('tab-bot-btn').className = `py-3 text-sm font-medium ${tab === 'bot' ? 'tab-active' : 'tab-inactive'} flex items-center gap-1.5`;
+    document.getElementById('tab-triggers-btn').className = `py-3 text-sm font-medium ${tab === 'triggers' ? 'tab-active' : 'tab-inactive'} flex items-center gap-1.5`;
+    if (tab === 'triggers') socket.emit('get-triggers');
+}
 
-    function openLightbox(src) {
-        lightboxImg.src = src;
-        lightbox.classList.remove('hidden');
+// ── Lightbox ─────────────────────────────────────────────────────────────────
+const lightbox      = document.getElementById('lightbox');
+const lightboxImg   = document.getElementById('lightbox-img');
+const lightboxClose = document.getElementById('lightbox-close');
+function openLightbox(src) { lightboxImg.src = src; lightbox.classList.remove('hidden'); }
+function closeLightbox()   { lightbox.classList.add('hidden'); lightboxImg.src = ''; }
+lightboxClose.addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeLightbox(); closeLogs(); } });
+
+// ── DOM refs ─────────────────────────────────────────────────────────────────
+const statusBadge        = document.getElementById('status-badge');
+const btnStart           = document.getElementById('btn-start');
+const btnLogout          = document.getElementById('btn-logout');
+const btnRefresh         = document.getElementById('btn-refresh');
+const qrContainer        = document.getElementById('qr-container');
+const qrImage            = document.getElementById('qr-image');
+const connectedContainer = document.getElementById('connected-container');
+const loadingContainer   = document.getElementById('loading-container');
+const chatsSection       = document.getElementById('chats-section');
+const chatsList          = document.getElementById('chats-list');
+const chatsLoading       = document.getElementById('chats-loading');
+const chatsEmpty         = document.getElementById('chats-empty');
+const convSection        = document.getElementById('conv-section');
+const convAvatar         = document.getElementById('conv-avatar');
+const convName           = document.getElementById('conv-name');
+const messagesArea       = document.getElementById('messages-area');
+const btnBack            = document.getElementById('btn-back');
+const btnReloadMsgs      = document.getElementById('btn-reload-msgs');
+const msgInput           = document.getElementById('msg-input');
+const btnSend            = document.getElementById('btn-send');
+const mediaInput         = document.getElementById('media-input');
+const imageInput         = document.getElementById('image-input');
+const btnAttach          = document.getElementById('btn-attach');
+const btnImage           = document.getElementById('btn-image');
+const mediaPreview       = document.getElementById('media-preview');
+const mediaPreviewThumb  = document.getElementById('media-preview-thumb');
+const mediaPreviewName   = document.getElementById('media-preview-name');
+const btnCancelMedia     = document.getElementById('btn-cancel-media');
+
+let activeChat  = null;
+let pendingMedia = null;
+
+// ── Bot controls ──────────────────────────────────────────────────────────────
+btnStart.addEventListener('click', () => {
+    socket.emit('start');
+    btnStart.disabled = true;
+    btnStart.innerHTML = '<i class="ti ti-loader-2 animate-spin"></i> Iniciando...';
+});
+btnLogout.addEventListener('click', () => {
+    if (confirm('Tem certeza que deseja desconectar o WhatsApp?')) socket.emit('logout');
+});
+btnRefresh.addEventListener('click', () => { showChatsLoading(); socket.emit('get-chats'); });
+btnBack.addEventListener('click', () => {
+    activeChat = null;
+    convSection.classList.add('hidden');
+    chatsSection.classList.remove('hidden');
+});
+btnReloadMsgs.addEventListener('click', () => { if (activeChat) loadMessages(activeChat.id); });
+btnAttach.addEventListener('click', () => mediaInput.click());
+btnImage.addEventListener('click', () => imageInput.click());
+imageInput.addEventListener('change', () => handleFileInput(imageInput));
+mediaInput.addEventListener('change', () => handleFileInput(mediaInput));
+
+function handleFileInput(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        const base64 = e.target.result.split(',')[1];
+        pendingMedia = { base64, mimetype: file.type, filename: file.name };
+        mediaPreviewName.textContent = file.name;
+        if (file.type.startsWith('image/'))
+            mediaPreviewThumb.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" />`;
+        else if (file.type.startsWith('video/'))
+            mediaPreviewThumb.innerHTML = `<i class="ti ti-video text-gray-500 text-lg"></i>`;
+        else if (file.type.startsWith('audio/'))
+            mediaPreviewThumb.innerHTML = `<i class="ti ti-microphone text-gray-500 text-lg"></i>`;
+        else
+            mediaPreviewThumb.innerHTML = `<i class="ti ti-file text-gray-500 text-lg"></i>`;
+        mediaPreview.classList.remove('hidden');
+        input.value = '';
+    };
+    reader.readAsDataURL(file);
+}
+btnCancelMedia.addEventListener('click', clearPendingMedia);
+function clearPendingMedia() {
+    pendingMedia = null;
+    mediaPreview.classList.add('hidden');
+    mediaPreviewThumb.innerHTML = '';
+    mediaPreviewName.textContent = '';
+}
+
+function sendMessage() {
+    if (!activeChat) return;
+    if (pendingMedia) {
+        btnSend.disabled = true; btnAttach.disabled = true; btnImage.disabled = true;
+        socket.emit('send-media', { chatId: activeChat.id, ...pendingMedia });
+        clearPendingMedia();
+        return;
     }
-    function closeLightbox() {
-        lightbox.classList.add('hidden');
-        lightboxImg.src = '';
+    const text = msgInput.value.trim();
+    if (!text) return;
+    btnSend.disabled = true; msgInput.disabled = true;
+    socket.emit('send-message', { chatId: activeChat.id, message: text });
+    msgInput.value = '';
+}
+btnSend.addEventListener('click', sendMessage);
+msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+socket.on('message-sent', ({ ok }) => {
+    btnSend.disabled = false; btnAttach.disabled = false; btnImage.disabled = false; msgInput.disabled = false;
+    msgInput.focus();
+    if (ok && activeChat) loadMessages(activeChat.id);
+});
+
+// ── Socket events ─────────────────────────────────────────────────────────────
+socket.on('status', data => updateUI(data.status));
+socket.on('qr', data => {
+    qrImage.src = data.qr;
+    qrContainer.classList.remove('hidden');
+    loadingContainer.classList.add('hidden');
+});
+socket.on('chats', chats => renderChats(chats));
+socket.on('messages', ({ chatId, messages }) => {
+    if (activeChat && activeChat.id === chatId) renderMessages(messages);
+});
+socket.on('media', ({ messageId, mimetype, data }) => {
+    const el = document.getElementById('media-' + messageId);
+    if (!el) return;
+    if (data) {
+        const src = `data:${mimetype};base64,${data}`;
+        const img = document.createElement('img');
+        img.src = src; img.alt = 'imagem';
+        img.className = 'max-w-full rounded-lg max-h-64 object-contain cursor-zoom-in';
+        img.addEventListener('click', () => openLightbox(src));
+        el.replaceWith(img);
+    } else {
+        el.textContent = '[mídia indisponível]';
+        el.className = 'text-xs italic text-gray-400';
     }
-    lightboxClose.addEventListener('click', closeLightbox);
-    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+});
 
-    const statusBadge       = document.getElementById('status-badge');
-    const btnStart          = document.getElementById('btn-start');
-    const btnLogout         = document.getElementById('btn-logout');
-    const btnRefresh        = document.getElementById('btn-refresh');
-    const qrContainer       = document.getElementById('qr-container');
-    const qrImage           = document.getElementById('qr-image');
-    const connectedContainer= document.getElementById('connected-container');
-    const loadingContainer  = document.getElementById('loading-container');
-    const chatsSection      = document.getElementById('chats-section');
-    const chatsList         = document.getElementById('chats-list');
-    const chatsLoading      = document.getElementById('chats-loading');
-    const chatsEmpty        = document.getElementById('chats-empty');
-    const convSection       = document.getElementById('conv-section');
-    const convAvatar        = document.getElementById('conv-avatar');
-    const convName          = document.getElementById('conv-name');
-    const messagesArea      = document.getElementById('messages-area');
-    const msgsLoading       = document.getElementById('msgs-loading');
-    const btnBack           = document.getElementById('btn-back');
-    const btnReloadMsgs     = document.getElementById('btn-reload-msgs');
-    const msgInput          = document.getElementById('msg-input');
-    const btnSend           = document.getElementById('btn-send');
-    const mediaInput        = document.getElementById('media-input');
-    const imageInput        = document.getElementById('image-input');
-    const btnAttach         = document.getElementById('btn-attach');
-    const btnImage          = document.getElementById('btn-image');
-    const mediaPreview      = document.getElementById('media-preview');
-    const mediaPreviewThumb = document.getElementById('media-preview-thumb');
-    const mediaPreviewName  = document.getElementById('media-preview-name');
-    const btnCancelMedia    = document.getElementById('btn-cancel-media');
-
-    let activeChat = null;
-    let pendingMedia = null;
-
-    // --- Controls ---
-    btnStart.addEventListener('click', () => {
-        socket.emit('start');
-        btnStart.disabled = true;
-        btnStart.innerHTML = '<i class="ti ti-loader-2 animate-spin"></i> Iniciando...';
-    });
-
-    btnLogout.addEventListener('click', () => {
-        if (confirm('Tem certeza que deseja desconectar o WhatsApp?')) socket.emit('logout');
-    });
-
-    btnRefresh.addEventListener('click', () => {
-        showChatsLoading();
-        socket.emit('get-chats');
-    });
-
-    btnBack.addEventListener('click', () => {
-        activeChat = null;
-        convSection.classList.add('hidden');
-        chatsSection.classList.remove('hidden');
-    });
-
-    btnReloadMsgs.addEventListener('click', () => {
-        if (activeChat) loadMessages(activeChat.id);
-    });
-
-    btnAttach.addEventListener('click', () => mediaInput.click());
-    btnImage.addEventListener('click', () => imageInput.click());
-    imageInput.addEventListener('change', () => handleFileInput(imageInput));
-
-    mediaInput.addEventListener('change', () => handleFileInput(mediaInput));
-
-    function handleFileInput(input) {
-        const file = input.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const base64 = e.target.result.split(',')[1];
-            pendingMedia = { base64, mimetype: file.type, filename: file.name };
-            mediaPreviewName.textContent = file.name;
-            if (file.type.startsWith('image/')) {
-                mediaPreviewThumb.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" />`;
-            } else if (file.type.startsWith('video/')) {
-                mediaPreviewThumb.innerHTML = `<i class="ti ti-video text-gray-500 text-lg"></i>`;
-            } else if (file.type.startsWith('audio/')) {
-                mediaPreviewThumb.innerHTML = `<i class="ti ti-microphone text-gray-500 text-lg"></i>`;
-            } else {
-                mediaPreviewThumb.innerHTML = `<i class="ti ti-file text-gray-500 text-lg"></i>`;
-            }
-            mediaPreview.classList.remove('hidden');
-            input.value = '';
-        };
-        reader.readAsDataURL(file);
-    }
-
-    btnCancelMedia.addEventListener('click', clearPendingMedia);
-
-    function clearPendingMedia() {
-        pendingMedia = null;
-        mediaPreview.classList.add('hidden');
-        mediaPreviewThumb.innerHTML = '';
-        mediaPreviewName.textContent = '';
-    }
-
-    function sendMessage() {
-        if (!activeChat) return;
-        if (pendingMedia) {
-            btnSend.disabled = true;
-            btnAttach.disabled = true;
-            btnImage.disabled = true;
-            socket.emit('send-media', { chatId: activeChat.id, ...pendingMedia });
-            clearPendingMedia();
-            return;
-        }
-        const text = msgInput.value.trim();
-        if (!text) return;
-        btnSend.disabled = true;
-        msgInput.disabled = true;
-        socket.emit('send-message', { chatId: activeChat.id, message: text });
-        msgInput.value = '';
-    }
-
-    btnSend.addEventListener('click', sendMessage);
-    msgInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
-
-    socket.on('message-sent', ({ ok }) => {
-        btnSend.disabled = false;
-        btnAttach.disabled = false;
-        btnImage.disabled = false;
-        msgInput.disabled = false;
-        msgInput.focus();
-        if (ok && activeChat) loadMessages(activeChat.id);
-    });
-
-    // --- Socket events ---
-    socket.on('status', (data) => updateUI(data.status));
-
-    socket.on('qr', (data) => {
-        qrImage.src = data.qr;
-        qrContainer.classList.remove('hidden');
-        loadingContainer.classList.add('hidden');
-    });
-
-    socket.on('chats', (chats) => renderChats(chats));
-
-    socket.on('messages', ({ chatId, messages }) => {
-        if (activeChat && activeChat.id === chatId) renderMessages(messages);
-    });
-
-    socket.on('media', ({ messageId, mimetype, data }) => {
-        const el = document.getElementById('media-' + messageId);
-        if (!el) return;
-        if (data) {
-            const src = `data:${mimetype};base64,${data}`;
-            const img = document.createElement('img');
-            img.src = src;
-            img.alt = 'imagem';
-            img.className = 'max-w-full rounded-lg max-h-64 object-contain cursor-zoom-in';
-            img.addEventListener('click', () => openLightbox(src));
-            el.replaceWith(img);
-        } else {
-            el.textContent = '[mídia indisponível]';
-            el.className = 'text-xs italic text-gray-400';
-        }
-    });
-
-    // --- Chat list ---
-    function showChatsLoading() {
-        chatsLoading.classList.remove('hidden');
-        chatsList.classList.add('hidden');
-        chatsEmpty.classList.add('hidden');
-    }
-
-    function renderChats(chats) {
-        chatsLoading.classList.add('hidden');
-        if (!chats || chats.length === 0) {
-            chatsEmpty.classList.remove('hidden');
-            return;
-        }
-        chatsList.classList.remove('hidden');
-        chatsList.innerHTML = chats.map(chat => `
-            <div class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer"
-                 data-id="${escHtml(chat.id)}"
-                 data-name="${escHtml(chat.name)}"
-                 data-group="${chat.isGroup}">
-                <div class="w-10 h-10 rounded-full ${avatarColor(chat.name)} flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
-                    ${chat.isGroup ? '<i class="ti ti-users text-base"></i>' : getInitials(chat.name)}
+// ── Chat list ─────────────────────────────────────────────────────────────────
+function showChatsLoading() {
+    chatsLoading.classList.remove('hidden');
+    chatsList.classList.add('hidden');
+    chatsEmpty.classList.add('hidden');
+}
+function renderChats(chats) {
+    chatsLoading.classList.add('hidden');
+    if (!chats || chats.length === 0) { chatsEmpty.classList.remove('hidden'); return; }
+    chatsList.classList.remove('hidden');
+    chatsList.innerHTML = chats.map(chat => `
+        <div class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer"
+             data-id="${escHtml(chat.id)}" data-name="${escHtml(chat.name)}" data-group="${chat.isGroup}">
+            <div class="w-10 h-10 rounded-full ${avatarColor(chat.name)} flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+                ${chat.isGroup ? '<i class="ti ti-users text-base"></i>' : getInitials(chat.name)}
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-gray-900 truncate">${escHtml(chat.name)}</span>
+                    <span class="text-xs text-gray-400 flex-shrink-0">${fmtTime(chat.timestamp)}</span>
                 </div>
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-sm font-medium text-gray-900 truncate">${escHtml(chat.name)}</span>
-                        <span class="text-xs text-gray-400 flex-shrink-0">${fmtTime(chat.timestamp)}</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 mt-0.5">
-                        <span class="text-xs text-gray-500 truncate">${escHtml(chat.lastMessage || '')}</span>
-                        ${chat.unreadCount > 0 ? `<span class="flex-shrink-0 min-w-[20px] h-5 px-1 bg-green-500 text-white text-xs rounded-full flex items-center justify-center font-medium">${chat.unreadCount > 9 ? '9+' : chat.unreadCount}</span>` : ''}
-                    </div>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                    <span class="text-xs text-gray-500 truncate">${escHtml(chat.lastMessage || '')}</span>
+                    ${chat.unreadCount > 0 ? `<span class="flex-shrink-0 min-w-[20px] h-5 px-1 bg-green-500 text-white text-xs rounded-full flex items-center justify-center font-medium">${chat.unreadCount > 9 ? '9+' : chat.unreadCount}</span>` : ''}
                 </div>
             </div>
-        `).join('');
+        </div>
+    `).join('');
+    chatsList.querySelectorAll('[data-id]').forEach(row => {
+        row.addEventListener('click', () => openConversation({
+            id: row.dataset.id, name: row.dataset.name, isGroup: row.dataset.group === 'true'
+        }));
+    });
+}
 
-        chatsList.querySelectorAll('[data-id]').forEach(row => {
-            row.addEventListener('click', () => {
-                const chat = {
-                    id: row.dataset.id,
-                    name: row.dataset.name,
-                    isGroup: row.dataset.group === 'true',
-                };
-                openConversation(chat);
-            });
-        });
+// ── Conversation ──────────────────────────────────────────────────────────────
+function openConversation(chat) {
+    activeChat = chat;
+    convName.textContent = chat.name;
+    convAvatar.className = `w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0 ${avatarColor(chat.name)}`;
+    convAvatar.innerHTML = chat.isGroup ? '<i class="ti ti-users text-base"></i>' : getInitials(chat.name);
+    chatsSection.classList.add('hidden');
+    convSection.classList.remove('hidden');
+    loadMessages(chat.id);
+}
+function loadMessages(chatId) {
+    messagesArea.innerHTML = `<div class="flex items-center justify-center text-gray-400 text-sm h-full">
+        <div class="w-6 h-6 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mr-2"></div>
+        Carregando mensagens...</div>`;
+    socket.emit('get-messages', { chatId, limit: 50 });
+}
+
+const MEDIA_ICONS  = { audio: 'ti-microphone', ptt: 'ti-microphone', video: 'ti-video', document: 'ti-file', sticker: 'ti-mood-smile' };
+const MEDIA_LABELS = { audio: 'Áudio', ptt: 'Áudio', video: 'Vídeo', document: 'Documento', sticker: 'Figurinha' };
+
+function msgContent(msg) {
+    if (msg.hasMedia && msg.type === 'image') {
+        setTimeout(() => socket.emit('get-media', { messageId: msg.id }), 0);
+        return `<div id="media-${msg.id}" class="flex items-center gap-2 text-xs text-gray-400 italic">
+                    <div class="w-4 h-4 border-2 border-gray-300 border-t-blue-400 rounded-full animate-spin"></div> carregando imagem...</div>`;
     }
-
-    // --- Conversation ---
-    function openConversation(chat) {
-        activeChat = chat;
-        convName.textContent = chat.name;
-        convAvatar.className = `w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0 ${avatarColor(chat.name)}`;
-        convAvatar.innerHTML = chat.isGroup ? '<i class="ti ti-users text-base"></i>' : getInitials(chat.name);
-
-        chatsSection.classList.add('hidden');
-        convSection.classList.remove('hidden');
-
-        loadMessages(chat.id);
+    if (msg.hasMedia && MEDIA_ICONS[msg.type])
+        return `<span class="flex items-center gap-1 text-sm italic opacity-80"><i class="ti ${MEDIA_ICONS[msg.type]}"></i> ${MEDIA_LABELS[msg.type]}</span>`;
+    return escHtml(msg.body || '');
+}
+function renderMessages(messages) {
+    if (!messages || messages.length === 0) {
+        messagesArea.innerHTML = `<div class="flex items-center justify-center h-full text-gray-400 text-sm">Nenhuma mensagem.</div>`;
+        return;
     }
+    messagesArea.innerHTML = messages.map(msg => {
+        const out = msg.fromMe, time = fmtTime(msg.timestamp), content = msgContent(msg);
+        return out
+            ? `<div class="flex justify-end"><div class="max-w-xs md:max-w-sm">
+                <div class="bg-green-500 text-white px-3 py-2 chat-bubble-out text-sm leading-relaxed">${content}</div>
+                <p class="text-right text-xs text-gray-400 mt-1 pr-1">${time}</p></div></div>`
+            : `<div class="flex justify-start"><div class="max-w-xs md:max-w-sm">
+                <div class="bg-white text-gray-900 px-3 py-2 chat-bubble-in text-sm leading-relaxed shadow-sm">${content}</div>
+                <p class="text-left text-xs text-gray-400 mt-1 pl-1">${time}</p></div></div>`;
+    }).join('');
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+}
 
-    function loadMessages(chatId) {
-        messagesArea.innerHTML = `
-            <div class="flex items-center justify-center text-gray-400 text-sm h-full">
-                <div class="w-6 h-6 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin mr-2"></div>
-                Carregando mensagens...
-            </div>`;
-        socket.emit('get-messages', { chatId, limit: 50 });
+// ── Bot UI state ──────────────────────────────────────────────────────────────
+function updateUI(status) {
+    qrContainer.classList.add('hidden');
+    connectedContainer.classList.add('hidden');
+    loadingContainer.classList.add('hidden');
+    chatsSection.classList.add('hidden');
+    convSection.classList.add('hidden');
+    btnStart.classList.add('hidden');
+    btnLogout.classList.add('hidden');
+    btnStart.disabled = false;
+    btnStart.innerHTML = '<i class="ti ti-play"></i> Iniciar Bot';
+    activeChat = null;
+
+    if (status === 'disconnected') {
+        statusBadge.textContent = 'Desconectado';
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600';
+        btnStart.classList.remove('hidden');
+    } else if (status === 'scanning') {
+        statusBadge.textContent = 'Aguardando QR Code';
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-600';
+        loadingContainer.classList.remove('hidden');
+        btnLogout.classList.remove('hidden');
+    } else if (status === 'connected') {
+        statusBadge.textContent = 'Conectado';
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-600';
+        connectedContainer.classList.remove('hidden');
+        btnLogout.classList.remove('hidden');
+        chatsSection.classList.remove('hidden');
+        showChatsLoading();
     }
+}
 
-    const MEDIA_ICONS = { audio: 'ti-microphone', ptt: 'ti-microphone', video: 'ti-video', document: 'ti-file', sticker: 'ti-mood-smile' };
-    const MEDIA_LABELS = { audio: 'Áudio', ptt: 'Áudio', video: 'Vídeo', document: 'Documento', sticker: 'Figurinha' };
+// ══════════════════════════════════════════════════════════════════════════════
+//  TRIGGERS
+// ══════════════════════════════════════════════════════════════════════════════
 
-    function msgContent(msg) {
-        if (msg.hasMedia && msg.type === 'image') {
-            // Request media immediately; show spinner until it arrives
-            setTimeout(() => socket.emit('get-media', { messageId: msg.id }), 0);
-            return `<div id="media-${msg.id}" class="flex items-center gap-2 text-xs text-gray-400 italic">
-                        <div class="w-4 h-4 border-2 border-gray-300 border-t-blue-400 rounded-full animate-spin"></div> carregando imagem...
-                    </div>`;
-        }
-        if (msg.hasMedia && MEDIA_ICONS[msg.type]) {
-            return `<span class="flex items-center gap-1 text-sm italic opacity-80"><i class="ti ${MEDIA_ICONS[msg.type]}"></i> ${MEDIA_LABELS[msg.type]}</span>`;
-        }
-        return escHtml(msg.body || '');
-    }
+let contactType = 'contact';
+function setContactType(type) {
+    contactType = type;
+    document.getElementById('t-contact-fields').classList.toggle('hidden', type !== 'contact');
+    document.getElementById('t-group-fields').classList.toggle('hidden', type !== 'group');
+    document.getElementById('t-type-contact-btn').className =
+        `px-4 py-1.5 text-xs font-medium transition-colors ${type === 'contact' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-gray-50'}`;
+    document.getElementById('t-type-group-btn').className =
+        `px-4 py-1.5 text-xs font-medium transition-colors ${type === 'group' ? 'bg-blue-600 text-white' : 'text-gray-600 bg-gray-50'}`;
+}
 
-    function renderMessages(messages) {
-        if (!messages || messages.length === 0) {
-            messagesArea.innerHTML = `<div class="flex items-center justify-center h-full text-gray-400 text-sm">Nenhuma mensagem.</div>`;
+const triggerForm       = document.getElementById('trigger-form');
+const triggerPreview    = document.getElementById('trigger-preview');
+const triggerErrorBox   = document.getElementById('trigger-error');
+const triggerErrorMsg   = document.getElementById('trigger-error-msg');
+const triggersLoading   = document.getElementById('triggers-loading');
+const triggersList      = document.getElementById('triggers-list');
+const triggersEmpty     = document.getElementById('triggers-empty');
+
+// Live preview of schedule
+function updateTriggerPreview() {
+    const iv  = parseInt(document.getElementById('t-interval-val').value)  || 0;
+    const iu  = parseInt(document.getElementById('t-interval-unit').value)  || 1;
+    const dv  = parseInt(document.getElementById('t-duration-val').value)   || 0;
+    const du  = parseInt(document.getElementById('t-duration-unit').value)  || 1;
+    if (!iv || !dv) { triggerPreview.textContent = ''; return; }
+    const totalSends = Math.floor((dv * du) / (iv * iu));
+    const iLabel = unitLabel(iv, iu);
+    const dLabel = unitLabel(dv, du);
+    triggerPreview.textContent = `≈ ${totalSends} envio(s) a cada ${iLabel} durante ${dLabel}`;
+}
+function unitLabel(val, unit) {
+    if (unit === 60)     return `${val} minuto${val !== 1 ? 's' : ''}`;
+    if (unit === 3600)   return `${val} hora${val !== 1 ? 's' : ''}`;
+    if (unit === 86400)  return `${val} dia${val !== 1 ? 's' : ''}`;
+    if (unit === 604800) return `${val} semana${val !== 1 ? 's' : ''}`;
+    return `${val}`;
+}
+['t-interval-val','t-interval-unit','t-duration-val','t-duration-unit'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updateTriggerPreview)
+);
+updateTriggerPreview();
+
+triggerForm.addEventListener('submit', e => {
+    e.preventDefault();
+    triggerErrorBox.classList.add('hidden');
+
+    let chatId;
+    if (contactType === 'contact') {
+        const countryCode = document.getElementById('t-country-code').value.trim();
+        const phone = document.getElementById('t-phone').value.trim().replace(/\D/g, '');
+        if (!phone) {
+            triggerErrorMsg.textContent = 'Informe o número do contato.';
+            triggerErrorBox.classList.remove('hidden');
             return;
         }
-
-        messagesArea.innerHTML = messages.map(msg => {
-            const out = msg.fromMe;
-            const time = fmtTime(msg.timestamp);
-            const content = msgContent(msg);
-
-            if (out) {
-                return `
-                <div class="flex justify-end">
-                    <div class="max-w-xs md:max-w-sm">
-                        <div class="bg-green-500 text-white px-3 py-2 chat-bubble-out text-sm leading-relaxed">
-                            ${content}
-                        </div>
-                        <p class="text-right text-xs text-gray-400 mt-1 pr-1">${time}</p>
-                    </div>
-                </div>`;
-            } else {
-                return `
-                <div class="flex justify-start">
-                    <div class="max-w-xs md:max-w-sm">
-                        <div class="bg-white text-gray-900 px-3 py-2 chat-bubble-in text-sm leading-relaxed shadow-sm">
-                            ${content}
-                        </div>
-                        <p class="text-left text-xs text-gray-400 mt-1 pl-1">${time}</p>
-                    </div>
-                </div>`;
-            }
-        }).join('');
-
-        messagesArea.scrollTop = messagesArea.scrollHeight;
-    }
-
-    // --- UI state ---
-    function updateUI(status) {
-        qrContainer.classList.add('hidden');
-        connectedContainer.classList.add('hidden');
-        loadingContainer.classList.add('hidden');
-        chatsSection.classList.add('hidden');
-        convSection.classList.add('hidden');
-        btnStart.classList.add('hidden');
-        btnLogout.classList.add('hidden');
-        btnStart.disabled = false;
-        btnStart.innerHTML = '<i class="ti ti-play"></i> Iniciar Bot';
-        activeChat = null;
-
-        if (status === 'disconnected') {
-            statusBadge.textContent = 'Desconectado';
-            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600';
-            btnStart.classList.remove('hidden');
-        } else if (status === 'scanning') {
-            statusBadge.textContent = 'Aguardando QR Code';
-            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-600';
-            loadingContainer.classList.remove('hidden');
-            btnLogout.classList.remove('hidden');
-        } else if (status === 'connected') {
-            statusBadge.textContent = 'Conectado';
-            statusBadge.className = 'px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-600';
-            connectedContainer.classList.remove('hidden');
-            btnLogout.classList.remove('hidden');
-            chatsSection.classList.remove('hidden');
-            showChatsLoading();
+        chatId = `${countryCode}${phone}@c.us`;
+    } else {
+        chatId = document.getElementById('t-group-id').value.trim();
+        if (!chatId) {
+            triggerErrorMsg.textContent = 'Informe o ID do grupo.';
+            triggerErrorBox.classList.remove('hidden');
+            return;
         }
     }
 
-    // --- Helpers ---
-    function fmtTime(ts) {
-        if (!ts) return '';
-        const d = new Date(ts * 1000), now = new Date();
-        return d.toDateString() === now.toDateString()
-            ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-            : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-    }
+    const intervalSeconds = parseInt(document.getElementById('t-interval-val').value) * parseInt(document.getElementById('t-interval-unit').value);
+    const durationSeconds = parseInt(document.getElementById('t-duration-val').value) * parseInt(document.getElementById('t-duration-unit').value);
+    socket.emit('create-trigger', {
+        name:            document.getElementById('t-name').value.trim(),
+        chatId,
+        chatName:        document.getElementById('t-chat-name').value.trim(),
+        message:         document.getElementById('t-message').value.trim(),
+        intervalSeconds,
+        durationSeconds,
+    });
+});
 
-    function getInitials(name) {
-        return (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
-    }
+socket.on('trigger-created', ({ id }) => {
+    triggerForm.reset();
+    document.getElementById('t-phone').value = '';
+    document.getElementById('t-group-id').value = '';
+    setContactType('contact');
+    updateTriggerPreview();
+    socket.emit('get-triggers');
+});
 
-    const COLORS = ['bg-blue-500','bg-purple-500','bg-green-500','bg-amber-500','bg-rose-500','bg-teal-500'];
-    function avatarColor(name) {
-        let h = 0;
-        for (const c of (name || '')) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
-        return COLORS[h % COLORS.length];
-    }
+socket.on('trigger-error', ({ message }) => {
+    triggerErrorMsg.textContent = message;
+    triggerErrorBox.classList.remove('hidden');
+});
 
-    function escHtml(str) {
-        return String(str ?? '')
-            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+socket.on('triggers', rows => renderTriggers(rows));
+
+socket.on('trigger-fired', ({ triggerId, status }) => {
+    socket.emit('get-triggers');
+});
+
+function renderTriggers(rows) {
+    triggersLoading.classList.add('hidden');
+    if (!rows || rows.length === 0) {
+        triggersEmpty.classList.remove('hidden');
+        triggersList.classList.add('hidden');
+        return;
     }
+    triggersEmpty.classList.add('hidden');
+    triggersList.classList.remove('hidden');
+    triggersList.innerHTML = rows.map(t => {
+        const active    = !!t.is_active;
+        const endAt     = new Date(t.end_at);
+        const nextRun   = new Date(t.next_run_at);
+        const now       = new Date();
+        const done      = !active && endAt <= now;
+        const interval  = fmtInterval(t.interval_seconds);
+        const statusCls = active  ? 'bg-green-100 text-green-700'
+                        : done    ? 'bg-gray-100 text-gray-500'
+                        :           'bg-amber-100 text-amber-700';
+        const statusTxt = active  ? 'Ativo'
+                        : done    ? 'Concluído'
+                        :           'Pausado';
+        return `
+        <div class="px-4 py-4 flex flex-col gap-2">
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-full ${avatarColor(t.name || t.chat_name)} flex items-center justify-center text-white text-sm font-semibold flex-shrink-0 mt-0.5">
+                    <i class="ti ti-clock-play text-base"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-semibold text-gray-900">${escHtml(t.name || 'Sem nome')}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium ${statusCls}">${statusTxt}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        <span class="font-mono">${escHtml(t.chat_id)}</span>
+                        ${t.chat_name ? ` — ${escHtml(t.chat_name)}` : ''}
+                    </p>
+                    <p class="text-xs text-gray-600 mt-1 line-clamp-1 italic">"${escHtml(t.message)}"</p>
+                </div>
+            </div>
+            <div class="ml-12 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-gray-500">
+                <div><span class="text-gray-400">Intervalo</span><br><b class="text-gray-700">${interval}</b></div>
+                <div><span class="text-gray-400">Termina em</span><br><b class="text-gray-700">${fmtDateShort(endAt)}</b></div>
+                <div><span class="text-gray-400">Próximo envio</span><br><b class="text-gray-700">${active ? fmtDateShort(nextRun) : '—'}</b></div>
+                <div class="flex items-end gap-1.5 justify-start md:justify-end">
+                    <button onclick="openLogs(${t.id})"
+                        class="px-2 py-1 text-xs rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors flex items-center gap-1">
+                        <i class="ti ti-list-details text-xs"></i> Logs
+                    </button>
+                    <button onclick="toggleTrigger(${t.id})"
+                        class="px-2 py-1 text-xs rounded-lg ${active ? 'bg-amber-100 hover:bg-amber-200 text-amber-700' : 'bg-green-100 hover:bg-green-200 text-green-700'} transition-colors flex items-center gap-1">
+                        <i class="ti ${active ? 'ti-pause' : 'ti-play'} text-xs"></i> ${active ? 'Pausar' : 'Retomar'}
+                    </button>
+                    <button onclick="deleteTrigger(${t.id})"
+                        class="px-2 py-1 text-xs rounded-lg bg-red-100 hover:bg-red-200 text-red-700 transition-colors flex items-center gap-1">
+                        <i class="ti ti-trash text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function toggleTrigger(id) { socket.emit('toggle-trigger', { id }); }
+function deleteTrigger(id) {
+    if (confirm('Excluir este agendamento?')) socket.emit('delete-trigger', { id });
+}
+
+// ── Logs modal ────────────────────────────────────────────────────────────────
+const logsModal   = document.getElementById('logs-modal');
+const logsContent = document.getElementById('logs-content');
+let logsTriggerId = null;
+
+function openLogs(triggerId) {
+    logsTriggerId = triggerId;
+    logsModal.classList.remove('hidden');
+    logsContent.innerHTML = '<div class="py-8 text-center text-gray-400 text-sm">Carregando...</div>';
+    socket.emit('get-trigger-logs', { triggerId });
+}
+function closeLogs() { logsModal.classList.add('hidden'); logsTriggerId = null; }
+logsModal.addEventListener('click', e => { if (e.target === logsModal) closeLogs(); });
+
+socket.on('trigger-logs', ({ triggerId, logs }) => {
+    if (triggerId !== logsTriggerId) return;
+    if (!logs || logs.length === 0) {
+        logsContent.innerHTML = '<div class="py-8 text-center text-gray-400 text-sm">Nenhum envio registrado ainda.</div>';
+        return;
+    }
+    logsContent.innerHTML = logs.map(l => {
+        const ok = l.status === 'sent';
+        return `<div class="flex items-center gap-3 px-5 py-3">
+            <div class="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${ok ? 'bg-green-100' : 'bg-red-100'}">
+                <i class="ti ${ok ? 'ti-check text-green-600' : 'ti-x text-red-600'} text-xs"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-medium text-gray-800">${ok ? 'Enviado' : 'Falhou'}</p>
+                ${l.error_message ? `<p class="text-xs text-red-500 truncate">${escHtml(l.error_message)}</p>` : ''}
+            </div>
+            <span class="text-xs text-gray-400 flex-shrink-0">${fmtDateShort(new Date(l.sent_at))}</span>
+        </div>`;
+    }).join('');
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000), now = new Date();
+    return d.toDateString() === now.toDateString()
+        ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+function fmtDateShort(d) {
+    if (!(d instanceof Date) || isNaN(d)) return '—';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+         + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function fmtInterval(sec) {
+    if (sec >= 86400 && sec % 86400 === 0) return `${sec / 86400}d`;
+    if (sec >= 3600  && sec % 3600  === 0) return `${sec / 3600}h`;
+    if (sec >= 60    && sec % 60    === 0) return `${sec / 60}min`;
+    return `${sec}s`;
+}
+function getInitials(name) { return (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+const COLORS = ['bg-blue-500','bg-purple-500','bg-green-500','bg-amber-500','bg-rose-500','bg-teal-500'];
+function avatarColor(name) {
+    let h = 0;
+    for (const c of (name || '')) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+    return COLORS[h % COLORS.length];
+}
+function escHtml(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 </script>
 </body>
 </html>

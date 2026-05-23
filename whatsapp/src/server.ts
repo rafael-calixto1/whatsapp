@@ -9,6 +9,8 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { initDb, pool } from './database.js';
+import { startScheduler } from './scheduler.js';
 
 dotenv.config();
 
@@ -28,7 +30,7 @@ app.use(express.static(path.join(__dirname, '../public')));
 const PORT = process.env.PORT || 4000;
 const RASA_URL = process.env.RASA_URL || 'http://localhost:5005/webhooks/rest/webhook';
 
-const CHROME_PATH = '/home/rafael/.cache/puppeteer/chrome/linux-121.0.6167.85/chrome-linux64/chrome';
+const CHROME_PATH = '/root/.cache/puppeteer/chrome/linux-146.0.7680.31/chrome-linux64/chrome';
 
 type BotStatus = 'disconnected' | 'scanning' | 'connected';
 let botStatus: BotStatus = 'disconnected';
@@ -102,6 +104,7 @@ async function startBot() {
     qrCodeBase64 = null;
     io.emit('status', { status: botStatus });
     await emitChats();
+    startScheduler(() => botClient, (event, data) => io.emit(event, data));
   });
 
   client.on('auth_failure', (msg) => {
@@ -240,8 +243,69 @@ io.on('connection', (socket) => {
       io.emit('status', { status: botStatus });
     }
   });
+
+  // ── Triggers ────────────────────────────────────────────────────────────────
+
+  socket.on('get-triggers', () => emitTriggers(socket));
+
+  socket.on('create-trigger', async (data: {
+    name?: string; chatId: string; chatName?: string;
+    message: string; intervalSeconds: number; durationSeconds: number;
+  }) => {
+    try {
+      const { name, chatId, chatName, message, intervalSeconds, durationSeconds } = data;
+      if (!chatId || !message || !intervalSeconds || !durationSeconds) {
+        socket.emit('trigger-error', { message: 'Campos obrigatórios faltando' });
+        return;
+      }
+      const fmt = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');
+      const now     = new Date();
+      const nextRun = new Date(now.getTime() + intervalSeconds * 1000);
+      const endAt   = new Date(now.getTime() + durationSeconds * 1000);
+
+      const [result] = await pool.execute(
+        'INSERT INTO triggers (name, chat_id, chat_name, message, interval_seconds, end_at, next_run_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [name ?? '', chatId, chatName ?? '', message, intervalSeconds, fmt(endAt), fmt(nextRun)]
+      ) as any[];
+
+      socket.emit('trigger-created', { id: result.insertId });
+      emitTriggers(io);
+    } catch (e: any) {
+      socket.emit('trigger-error', { message: e.message });
+    }
+  });
+
+  socket.on('delete-trigger', async ({ id }: { id: number }) => {
+    await pool.execute('DELETE FROM triggers WHERE id = ?', [id]);
+    emitTriggers(io);
+  });
+
+  socket.on('toggle-trigger', async ({ id }: { id: number }) => {
+    await pool.execute('UPDATE triggers SET is_active = NOT is_active WHERE id = ?', [id]);
+    emitTriggers(io);
+  });
+
+  socket.on('get-trigger-logs', async ({ triggerId }: { triggerId: number }) => {
+    const [rows] = await pool.execute(
+      'SELECT * FROM trigger_logs WHERE trigger_id = ? ORDER BY sent_at DESC LIMIT 30',
+      [triggerId]
+    ) as [any[], any];
+    socket.emit('trigger-logs', { triggerId, logs: rows });
+  });
 });
 
-httpServer.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+async function emitTriggers(target: { emit: (e: string, d: any) => void }) {
+  try {
+    const [rows] = await pool.execute('SELECT * FROM triggers ORDER BY created_at DESC') as [any[], any];
+    target.emit('triggers', rows);
+  } catch (e) { console.error('[Triggers] fetch error:', e); }
+}
+
+initDb().then(() => {
+  httpServer.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}).catch(err => {
+  console.error('Failed to initialize DB:', err);
+  process.exit(1);
 });

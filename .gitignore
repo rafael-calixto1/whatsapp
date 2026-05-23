@@ -1,0 +1,12 @@
+# WhatsApp session data (sensitive auth tokens)
+tokens/
+
+# SQLite databases
+*.db
+
+# Node modules
+node_modules/
+
+# Environment files
+.env
+.env.*
