@@ -280,6 +280,33 @@ io.on('connection', (socket) => {
     emitTriggers(io);
   });
 
+  socket.on('update-trigger', async (data: {
+    id: number; name?: string; chatId: string; chatName?: string;
+    message: string; intervalSeconds: number; durationSeconds: number;
+  }) => {
+    try {
+      const { id, name, chatId, chatName, message, intervalSeconds, durationSeconds } = data;
+      if (!chatId || !message || !intervalSeconds || !durationSeconds) {
+        socket.emit('trigger-error', { message: 'Campos obrigatórios faltando' });
+        return;
+      }
+      const fmt = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');
+      const now     = new Date();
+      const nextRun = new Date(now.getTime() + intervalSeconds * 1000);
+      const endAt   = new Date(now.getTime() + durationSeconds * 1000);
+
+      await pool.execute(
+        'UPDATE triggers SET name=?, chat_id=?, chat_name=?, message=?, interval_seconds=?, end_at=?, next_run_at=?, is_active=1 WHERE id=?',
+        [name ?? '', chatId, chatName ?? '', message, intervalSeconds, fmt(endAt), fmt(nextRun), id]
+      );
+
+      socket.emit('trigger-updated', { id });
+      emitTriggers(io);
+    } catch (e: any) {
+      socket.emit('trigger-error', { message: e.message });
+    }
+  });
+
   socket.on('toggle-trigger', async ({ id }: { id: number }) => {
     await pool.execute('UPDATE triggers SET is_active = NOT is_active WHERE id = ?', [id]);
     emitTriggers(io);
@@ -291,6 +318,20 @@ io.on('connection', (socket) => {
       [triggerId]
     ) as [any[], any];
     socket.emit('trigger-logs', { triggerId, logs: rows });
+  });
+
+  socket.on('get-all-logs', async () => {
+    try {
+      const [rows] = await pool.execute(
+        `SELECT tl.id, tl.trigger_id, tl.sent_at, tl.status, tl.error_message,
+                t.name AS trigger_name, t.chat_id, t.chat_name
+         FROM trigger_logs tl
+         LEFT JOIN triggers t ON t.id = tl.trigger_id
+         ORDER BY tl.sent_at DESC
+         LIMIT 300`
+      ) as [any[], any];
+      socket.emit('all-logs', rows);
+    } catch (e) { console.error('[Logs] fetch error:', e); }
   });
 });
 
